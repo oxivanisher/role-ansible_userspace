@@ -45,6 +45,24 @@
     state: present
   become: true
 
+- name: Check if existing venv is usable
+  ansible.builtin.command:
+    cmd: "{{ ansible_userspace_user_home }}/{{ ansible_userspace_venv_subdir }}/bin/python -c 'import pip'"
+  register: ansible_userspace_venv_check
+  changed_when: false
+  failed_when: false
+  become: true
+  become_user: "{{ ansible_userspace_user }}"
+
+# the venv breaks i.e. when a distro upgrade changed the python version
+- name: Delete existing venv if broken
+  ansible.builtin.file:
+    path: "{{ ansible_userspace_user_home }}/{{ ansible_userspace_venv_subdir }}"
+    state: absent
+  when: ansible_userspace_venv_check.rc != 0
+  become: true
+  become_user: "{{ ansible_userspace_user }}"
+
 - name: Install required dependencies into the virtual python environment
   ansible.builtin.pip:
     name:
